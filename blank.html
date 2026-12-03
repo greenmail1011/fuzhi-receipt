@@ -106,7 +106,7 @@ main{padding:24px;overflow:auto}
 
   <h2>① 領據資料</h2>
   <label>付款單位／學校名稱 <small>（顯示在標題，例：新竹市立○○國民中學）</small></label><input id="f_payer">
-  <label>領據日期</label><input type="date" id="f_date">
+  <label>領據日期 <small>（選填，留空則印成空白，可手寫）</small></label><input type="date" id="f_date">
   <label>茲領取活動名稱</label><input id="f_event" placeholder="例：追風少年科技培力－無人機操作">
   <label>費用別</label>
   <div class="checks" id="fees"></div>
@@ -174,7 +174,7 @@ const DEF={payer:"富志科技",fees:[],payMode:"passbook"};
 const KEEP=["payer","fees","payMode"]; // 只記住這些非個資欄位
 const F=["payer","date","event","feeOther","amount","name","id","phone","addr","periods","bank","branch","bcode","acct","post","pacct"];
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function fresh(){return Object.assign({date:today(),event:"",feeOther:"",amount:"",name:"",id:"",phone:"",addr:"",periods:"",rows:[{d:"",s:"",e:""}],bank:"",branch:"",bcode:"",acct:"",post:"",pacct:"",passbook:null},JSON.parse(JSON.stringify(DEF)))}
+function fresh(){return Object.assign({date:"",event:"",feeOther:"",amount:"",name:"",id:"",phone:"",addr:"",periods:"",rows:[{d:"",s:"",e:""}],bank:"",branch:"",bcode:"",acct:"",post:"",pacct:"",passbook:null},JSON.parse(JSON.stringify(DEF)))}
 function loadLocal(){try{const t=JSON.parse(localStorage.getItem("fz_blank")||"null");if(t){const o=fresh();KEEP.forEach(k=>{if(t[k]!==undefined)o[k]=t[k]});return o}}catch(e){}return fresh()}
 function saveLocal(){try{const t={};KEEP.forEach(k=>t[k]=S[k]);localStorage.setItem("fz_blank",JSON.stringify(t))}catch(e){}}
 let S=loadLocal();
