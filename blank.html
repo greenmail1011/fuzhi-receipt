@@ -62,11 +62,11 @@ main{padding:24px;overflow:auto}
 .bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:center;margin:-24px -24px 16px;padding:10px;background:#f4f2edee;backdrop-filter:blur(4px);border-bottom:1px solid var(--line)}
 .bar .info{font-size:12px;color:var(--muted)}
 /* ===== A4 page ===== */
-.page{width:794px;height:1123px;background:#fff;box-shadow:0 2px 14px #0000001a;padding:70px 60px;position:relative;font-family:"Noto Serif TC",serif;color:#111;overflow:hidden}
-.r-title{text-align:center;font-size:34px;font-weight:700;letter-spacing:.9em;margin:0 0 4px;padding-left:.9em}
-.r-meta{display:flex;justify-content:space-between;font-size:14px;margin:18px 0 6px;min-height:20px}
+.page{width:794px;height:1123px;background:#fff;box-shadow:0 2px 14px #0000001a;padding:48px 60px 36px;position:relative;font-family:"Noto Serif TC",serif;color:#111;overflow:hidden}
+.r-title{text-align:center;font-size:32px;font-weight:700;letter-spacing:.9em;margin:0 0 2px;padding-left:.9em}
+.r-meta{display:flex;justify-content:space-between;font-size:14px;margin:12px 0 6px;min-height:20px}
 table.r{width:100%;border-collapse:collapse;font-size:16px}
-table.r th,table.r td{border:1.2px solid #222;padding:12px 12px;vertical-align:middle;text-align:left;height:56px;word-break:break-all}
+table.r th,table.r td{border:1.2px solid #222;padding:9px 12px;vertical-align:middle;text-align:left;height:46px;word-break:break-all}
 table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
 .amt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .amt .cells{display:flex;border:1px solid #222}
@@ -76,7 +76,10 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
 .amt .cell b{font-size:18px;padding:3px 0;min-height:32px}
 .amt .full{font-size:13px;color:#333;width:100%;margin-top:4px}
 .sign{height:58px}
-.sign2{height:96px}
+.sign2{height:74px}
+.pbox{width:15.5cm;height:9cm;margin:14px auto 0;border:1.5px dashed #888;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#b5b5b0;font-size:15px;font-family:"Noto Sans TC",sans-serif;overflow:hidden;background:#fff}
+.pbox small{font-size:11px}
+.pbox img{width:100%;height:100%;object-fit:contain;display:block}
 .note{font-size:13px;margin-top:10px;white-space:pre-wrap;line-height:1.6}
 .empty{color:#aaa}
 .att-h{font-size:14px;font-weight:700;margin:0 0 10px;font-family:"Noto Sans TC",sans-serif}
@@ -124,9 +127,9 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
   <h2>③ 付款方式</h2>
   <div><label class="rd"><input type="radio" name="pay" value="passbook">存摺影本</label><label class="rd"><input type="radio" name="pay" value="bank">銀行戶頭</label></div>
   <div id="payPassbook">
-    <div class="drop" id="pbDrop">點此上傳存摺封面照片（選填，會附在第 2 頁）<input type="file" id="pbFile" accept="image/*" hidden></div>
+    <div class="drop" id="pbDrop">點此上傳存摺封面照片（選填，會顯示在領據的黏貼框內）<input type="file" id="pbFile" accept="image/*" hidden></div>
     <div id="pbThumb"></div>
-    <div class="sub" style="margin:6px 0 0">不上傳也可以，印出後自行黏貼存摺影本。</div>
+    <div class="sub" style="margin:6px 0 0">不上傳也可以：印出後，把存摺影本直接黏在領據下方的虛線框內（約 15.5 × 9 公分）。</div>
   </div>
   <div id="payBank" hidden>
     <label>銀行名稱（含分行）</label><input id="f_bank" autocomplete="off" placeholder="例：台灣銀行 新竹分行">
@@ -228,7 +231,11 @@ document.addEventListener("paste",e=>{if(S.payMode!=="passbook")return;const it=
 // ---- preview ----
 function payHTML(){
   if(S.payMode==="bank")return `<div class="paybox"><span class="ck">☐</span> 存摺影本　<span class="ck">☑</span> <b>銀行戶頭</b><br>銀行（分行）：${esc(S.bank)||"&nbsp;"}<br>戶　　　　名：${esc(S.holder||S.name)||"&nbsp;"}<br>帳　　　　號：<span style="letter-spacing:.1em">${esc(S.acct)||"&nbsp;"}</span></div>`;
-  return `<div class="paybox"><span class="ck">☑</span> <b>存摺影本</b>（附於後）　<span class="ck">☐</span> 銀行戶頭</div>`;
+  return `<div class="paybox"><span class="ck">☑</span> <b>存摺影本</b>（黏貼於下方框內）　<span class="ck">☐</span> 銀行戶頭</div>`;
+}
+function pasteBox(){
+  if(S.payMode!=="passbook")return"";
+  return `<div class="pbox">${S.passbook?`<img src="${S.passbook.src}">`:`<span>存摺影本黏貼處</span><small>（請將存摺封面影本貼於此框內，約 15.5 × 9 公分）</small>`}</div>`;
 }
 function receiptHTML(){
   const n=amount(),blank=v=>v?esc(v):"&nbsp;";
@@ -240,19 +247,16 @@ function receiptHTML(){
    <tr><th>金額</th><td colspan="3"><div class="amt">新台幣<div class="cells">${cells(n)}</div>元整${n?`　（NT$ ${n.toLocaleString("en-US")}）`:""}<div class="full">大寫：新台幣 ${n?upper(n):"　　　　　　　　　　　　元整"}</div></div></td></tr>
    <tr><th>領款人姓名</th><td colspan="3">${blank(S.name)}</td></tr>
    <tr><th>身分證字號</th><td colspan="3" style="letter-spacing:.12em">${blank(S.id)}</td></tr>
-   <tr><th>戶籍地址</th><td colspan="3" style="height:76px">${blank(S.addr)}</td></tr>
+   <tr><th>戶籍地址</th><td colspan="3" style="height:62px">${blank(S.addr)}</td></tr>
    <tr><th>付款方式</th><td colspan="3">${payHTML()}</td></tr>
    <tr><th>經手人</th><td class="sign" style="width:34%">${esc(S.handler)}</td><th>主管核章</th><td class="sign"></td></tr>
    <tr><th>領款人<br>簽名或蓋章</th><td colspan="3" class="sign2"></td></tr>
   </table>
+  ${pasteBox()}
   ${S.note?`<div class="note"><b>說明：</b>${esc(S.note)}</div>`:""}
   <div class="foot">※ 本領據含個人資料（姓名、身分證字號、戶籍地址），僅供付款單位核銷、申報使用，請妥善保管。</div>`;
 }
-function pagesHTML(){
-  const ps=[`<div class="page">${receiptHTML()}</div>`];
-  if(S.payMode==="passbook"&&S.passbook)ps.push(`<div class="page"><div class="att-h">附件：存摺影本</div><img src="${S.passbook.src}" style="width:100%;max-height:930px;object-fit:contain;object-position:top;display:block;border:1px solid #ccc"></div>`);
-  return ps;
-}
+function pagesHTML(){return [`<div class="page">${receiptHTML()}</div>`]}
 function render(){const ps=pagesHTML();$("pages").innerHTML=ps.join("");$("pinfo").textContent=`預覽：A4 共 ${ps.length} 頁`}
 let z=0.9;const setZ=()=>$("pages").style.setProperty("--z",z);
 $("zi").onclick=()=>{z=Math.min(1.4,z+.1);setZ()};$("zo").onclick=()=>{z=Math.max(.4,z-.1);setZ()};
