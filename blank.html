@@ -52,6 +52,10 @@ button:disabled{opacity:.5;cursor:default}
 .status{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;white-space:pre-wrap}
 .status.err{color:var(--accent)}
 .warn{font-size:12px;color:var(--accent);margin-top:3px;min-height:0}
+.rd{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);margin:0 16px 0 0}.rd input{width:auto}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s;margin-top:8px}
+.drop.over{border-color:var(--accent2);background:#2f5d500d}
+.pbt{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.pbt img{height:56px;border:1px solid var(--line);border-radius:4px}
 .priv{font-size:12px;color:var(--muted);background:#2f5d500d;border:1px solid #2f5d5030;border-radius:6px;padding:8px 10px;margin:0 0 4px;line-height:1.6}
 main{padding:24px;overflow:auto}
 .pages{display:flex;flex-direction:column;align-items:center;gap:20px;zoom:var(--z,0.9)}
@@ -75,6 +79,9 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
 .sign2{height:96px}
 .note{font-size:13px;margin-top:10px;white-space:pre-wrap;line-height:1.6}
 .empty{color:#aaa}
+.att-h{font-size:14px;font-weight:700;margin:0 0 10px;font-family:"Noto Sans TC",sans-serif}
+.paybox{font-size:15px;line-height:1.9}
+.paybox .ck{font-size:15px}
 .foot{margin-top:18px;font-size:12px;color:#555;line-height:1.7;font-family:"Noto Sans TC",sans-serif}
 #shot{position:fixed;left:-20000px;top:0}
 #shot .page{box-shadow:none}
@@ -86,6 +93,7 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
   .pages{zoom:1!important;gap:0}
   .page{box-shadow:none}
   #shot{display:none}
+  .page{break-after:page}.page:last-child{break-after:auto}
 }
 </style>
 </head>
@@ -94,7 +102,7 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
 <aside>
   <h1>空白領據產生器（個人領款）</h1>
   <p class="sub">填寫領款人資料與金額 → 匯出 PDF 或列印。要核銷蝦皮購物？請改用 <a href="./">蝦皮購物領據產生器</a></p>
-  <div class="priv">🔒 填寫的內容只在你的瀏覽器處理，不會上傳。<b>姓名、身分證字號、戶籍地址、金額不會被儲存</b>，重新整理或關閉頁面就會清空。</div>
+  <div class="priv">🔒 填寫的內容只在你的瀏覽器處理，不會上傳。<b>姓名、身分證字號、戶籍地址、銀行帳號、存摺照片、金額不會被儲存</b>，重新整理或關閉頁面就會清空。</div>
 
   <h2>① 領據資料</h2>
   <div class="row2">
@@ -113,14 +121,24 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
   <div class="warn" id="w_id"></div>
   <label>戶籍地址</label><textarea id="f_addr" autocomplete="off" placeholder="例：新竹市東區○○路○號○樓"></textarea>
 
-  <h2>③ 其他</h2>
-  <div class="row2">
-    <div><label>付款方式 <small>（選填）</small></label><input id="f_method" placeholder="例：現金、轉帳"></div>
-    <div><label>經手人 <small>（選填）</small></label><input id="f_handler"></div>
+  <h2>③ 付款方式</h2>
+  <div><label class="rd"><input type="radio" name="pay" value="passbook">存摺影本</label><label class="rd"><input type="radio" name="pay" value="bank">銀行戶頭</label></div>
+  <div id="payPassbook">
+    <div class="drop" id="pbDrop">點此上傳存摺封面照片（選填，會附在第 2 頁）<input type="file" id="pbFile" accept="image/*" hidden></div>
+    <div id="pbThumb"></div>
+    <div class="sub" style="margin:6px 0 0">不上傳也可以，印出後自行黏貼存摺影本。</div>
   </div>
+  <div id="payBank" hidden>
+    <label>銀行名稱（含分行）</label><input id="f_bank" autocomplete="off" placeholder="例：台灣銀行 新竹分行">
+    <label>戶名 <small>（留空則使用領款人姓名）</small></label><input id="f_holder" autocomplete="off">
+    <label>帳號</label><input id="f_acct" inputmode="numeric" autocomplete="off" placeholder="只填數字">
+  </div>
+
+  <h2>④ 其他</h2>
+  <label>經手人 <small>（選填）</small></label><input id="f_handler">
   <label>說明 <small>（選填）</small></label><textarea id="f_note"></textarea>
 
-  <h2>④ 匯出</h2>
+  <h2>⑤ 匯出</h2>
   <div class="actions">
     <button class="primary" id="pdfBtn">⬇ 匯出 PDF</button>
     <button id="printBtn">🖨 列印</button>
@@ -138,11 +156,11 @@ table.r th{width:128px;font-weight:700;background:#f6f5f2;white-space:nowrap}
 
 <script>
 const $=id=>document.getElementById(id);
-const DEF={payer:"富志科技",purpose:"",method:"",handler:"",note:""};
-const KEEP=["payer","purpose","method","handler"]; // 只記住這些非個資欄位
-const F=["date","no","payer","purpose","amount","name","id","addr","method","handler","note"];
+const DEF={payer:"富志科技",purpose:"",handler:"",note:"",payMode:"passbook"};
+const KEEP=["payer","purpose","handler","payMode"]; // 只記住這些非個資欄位
+const F=["date","no","payer","purpose","amount","name","id","addr","bank","holder","acct","handler","note"];
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function fresh(){return Object.assign({date:today(),no:"",amount:"",name:"",id:"",addr:""},DEF)}
+function fresh(){return Object.assign({date:today(),no:"",amount:"",name:"",id:"",addr:"",bank:"",holder:"",acct:"",passbook:null},DEF)}
 function loadLocal(){try{const t=JSON.parse(localStorage.getItem("fz_blank")||"null");if(t)return Object.assign(fresh(),t)}catch(e){}return fresh()}
 function saveLocal(){try{const t={};KEEP.forEach(k=>t[k]=S[k]);localStorage.setItem("fz_blank",JSON.stringify(t))}catch(e){}}
 let S=loadLocal();
@@ -178,7 +196,8 @@ function idWarn(v){
 }
 
 // ---- form binding ----
-function fillForm(){F.forEach(k=>$("f_"+k).value=S[k]||"");warn()}
+function fillForm(){F.forEach(k=>$("f_"+k).value=S[k]||"");setPay();renderPb();warn()}
+function setPay(){document.querySelectorAll("input[name=pay]").forEach(r=>r.checked=r.value===S.payMode);$("payPassbook").hidden=S.payMode!=="passbook";$("payBank").hidden=S.payMode!=="bank"}
 function warn(){
   $("w_id").textContent=idWarn(S.id);
   const raw=String(S.amount).replace(/\D/g,"");
@@ -188,10 +207,29 @@ F.forEach(k=>$("f_"+k).addEventListener("input",e=>{
   let v=e.target.value;
   if(k==="amount"){v=v.replace(/[^\d,]/g,"")}
   if(k==="id"){v=v.toUpperCase()}
+  if(k==="acct"){v=v.replace(/[^\d\- ]/g,"")}
   if(v!==e.target.value)e.target.value=v;
   S[k]=v;saveLocal();warn();render()}));
 
+// ---- 付款方式 ----
+document.querySelectorAll("input[name=pay]").forEach(r=>r.addEventListener("change",()=>{S.payMode=r.value;setPay();saveLocal();render()}));
+function renderPb(){$("pbThumb").innerHTML=S.passbook?`<div class="pbt"><img src="${S.passbook.src}"><button id="pbRm">移除</button></div>`:""}
+$("pbThumb").addEventListener("click",e=>{if(e.target.id==="pbRm"){S.passbook=null;renderPb();render()}});
+const pbDrop=$("pbDrop");pbDrop.onclick=()=>$("pbFile").click();
+function addPb(f){if(!f||!f.type.startsWith("image/"))return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{
+  const W=Math.min(1600,img.naturalWidth),H=Math.round(img.naturalHeight*W/img.naturalWidth),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H);
+  S.passbook={src:c.toDataURL("image/jpeg",0.85),w:W,h:H};renderPb();render()};img.src=r.result};r.readAsDataURL(f)}
+$("pbFile").onchange=e=>{addPb(e.target.files[0]);e.target.value=""};
+["dragenter","dragover"].forEach(t=>pbDrop.addEventListener(t,e=>{e.preventDefault();pbDrop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>pbDrop.addEventListener(t,e=>{e.preventDefault();pbDrop.classList.remove("over")}));
+pbDrop.addEventListener("drop",e=>addPb(e.dataTransfer.files[0]));
+document.addEventListener("paste",e=>{if(S.payMode!=="passbook")return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();addPb(it.getAsFile())}});
+
 // ---- preview ----
+function payHTML(){
+  if(S.payMode==="bank")return `<div class="paybox"><span class="ck">☐</span> 存摺影本　<span class="ck">☑</span> <b>銀行戶頭</b><br>銀行（分行）：${esc(S.bank)||"&nbsp;"}<br>戶　　　　名：${esc(S.holder||S.name)||"&nbsp;"}<br>帳　　　　號：<span style="letter-spacing:.1em">${esc(S.acct)||"&nbsp;"}</span></div>`;
+  return `<div class="paybox"><span class="ck">☑</span> <b>存摺影本</b>（附於後）　<span class="ck">☐</span> 銀行戶頭</div>`;
+}
 function receiptHTML(){
   const n=amount(),blank=v=>v?esc(v):"&nbsp;";
   return `<div class="r-title">領據</div>
@@ -203,15 +241,19 @@ function receiptHTML(){
    <tr><th>領款人姓名</th><td colspan="3">${blank(S.name)}</td></tr>
    <tr><th>身分證字號</th><td colspan="3" style="letter-spacing:.12em">${blank(S.id)}</td></tr>
    <tr><th>戶籍地址</th><td colspan="3" style="height:76px">${blank(S.addr)}</td></tr>
-   <tr><th>付款方式</th><td colspan="3">${blank(S.method)}</td></tr>
+   <tr><th>付款方式</th><td colspan="3">${payHTML()}</td></tr>
    <tr><th>經手人</th><td class="sign" style="width:34%">${esc(S.handler)}</td><th>主管核章</th><td class="sign"></td></tr>
    <tr><th>領款人<br>簽名或蓋章</th><td colspan="3" class="sign2"></td></tr>
   </table>
   ${S.note?`<div class="note"><b>說明：</b>${esc(S.note)}</div>`:""}
   <div class="foot">※ 本領據含個人資料（姓名、身分證字號、戶籍地址），僅供付款單位核銷、申報使用，請妥善保管。</div>`;
 }
-function pageHTML(){return `<div class="page">${receiptHTML()}</div>`}
-function render(){$("pages").innerHTML=pageHTML()}
+function pagesHTML(){
+  const ps=[`<div class="page">${receiptHTML()}</div>`];
+  if(S.payMode==="passbook"&&S.passbook)ps.push(`<div class="page"><div class="att-h">附件：存摺影本</div><img src="${S.passbook.src}" style="width:100%;max-height:930px;object-fit:contain;object-position:top;display:block;border:1px solid #ccc"></div>`);
+  return ps;
+}
+function render(){const ps=pagesHTML();$("pages").innerHTML=ps.join("");$("pinfo").textContent=`預覽：A4 共 ${ps.length} 頁`}
 let z=0.9;const setZ=()=>$("pages").style.setProperty("--z",z);
 $("zi").onclick=()=>{z=Math.min(1.4,z+.1);setZ()};$("zo").onclick=()=>{z=Math.max(.4,z-.1);setZ()};
 if(innerWidth<1400){z=innerWidth<1000?Math.max(.4,(innerWidth-48)/794):0.7;setZ()}
@@ -222,9 +264,10 @@ $("pdfBtn").onclick=async()=>{
   try{
     await document.fonts.ready;
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:"mm",format:"a4"});
-    const host=$("shot");host.innerHTML=pageHTML();
-    const c=await html2canvas(host.firstElementChild,{scale:2,backgroundColor:"#fff",useCORS:true,width:794,height:1123,windowWidth:794});
-    pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297);
+    const host=$("shot"),ps=pagesHTML();
+    for(let i=0;i<ps.length;i++){host.innerHTML=ps[i];
+      const c=await html2canvas(host.firstElementChild,{scale:2,backgroundColor:"#fff",useCORS:true,width:794,height:1123,windowWidth:794});
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL("image/jpeg",0.92),"JPEG",0,0,210,297)}
     host.innerHTML="";
     const n=amount(),name=`領據_${(S.name||"空白").trim()}_${(S.date||today()).replace(/-/g,"")}${n?"_"+n+"元":""}.pdf`;
     pdf.save(name);st.textContent="已匯出："+name;
